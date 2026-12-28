@@ -39,6 +39,10 @@ class RateLimiter:
 
     def allow(self, session_id: str = "default") -> bool:
         now = time.monotonic()
+        # Prune entries older than the rate window: they no longer affect
+        # any decision, and without this the dict grows by one entry per
+        # distinct session id forever (same pattern as Timeline.metrics).
+        self.last = {k: v for k, v in self.last.items() if now - v < self.min_interval_sec}
         prev = self.last.get(session_id, 0.0)
         if now - prev < self.min_interval_sec:
             return False
